@@ -2,7 +2,7 @@ import "./style.css";
 import { catalogue } from "./catalogue.ts"; 
 import { estTri, formatPrix, trierProduits } from "./outils.ts";
 import type { LignePanier, Produit, Tri } from "./types.ts";
-import { ajouterAuPanier, retirerDuPanier, changerQuantite, nombreArticles, totalPanier, quantiteDans } from "./panier.ts";
+import { ajouterAuPanier, retirerDuPanier, changerQuantite, nombreArticles, quantiteDans, codeValide, resumeCommande, CODE_PROMO, POURCENTAGE_REMISE } from "./panier.ts";
 
 
 function trouver<T extends HTMLElement>(selecteur: string): T {
@@ -21,6 +21,14 @@ const filtreCategorie = trouver<HTMLSelectElement>("#filtre-categorie");
 const messageVide = trouver<HTMLParagraphElement>("#panier-vide");
 const boutonVider = trouver<HTMLButtonElement>("#vider-panier");
 const choixTri = trouver<HTMLSelectElement>("#tri");
+const formPromo = trouver<HTMLFormElement>("#form-promo");
+const champCode = trouver<HTMLInputElement>("#code-promo");
+const messagePromo = trouver<HTMLParagraphElement>("#message-promo");
+const zoneSousTotal = trouver<HTMLSpanElement>("#sous-total");
+const zoneRemise = trouver<HTMLSpanElement>("#remise");
+const zoneLivraison = trouver<HTMLSpanElement>("#livraison");
+
+let codePromo = "";
 let tri: Tri = "aucun";
 let panier: LignePanier[] = [];
 
@@ -135,8 +143,15 @@ function creerLignePanier(ligne: LignePanier): HTMLLIElement {
 
 function afficherPanier(): void {
   listePanier.replaceChildren(...panier.map(creerLignePanier));
-  zoneTotal.textContent = formatPrix(totalPanier(panier));
   compteur.textContent = String(nombreArticles(panier));
+
+  const resume = resumeCommande(panier, codePromo);
+  zoneSousTotal.textContent = formatPrix(resume.sousTotal);
+  zoneRemise.textContent = formatPrix(resume.remise);
+  zoneLivraison.textContent =
+    resume.livraison === 0 ? "Offerte" : formatPrix(resume.livraison);
+  zoneTotal.textContent = formatPrix(resume.total);
+
   const vide = panier.length === 0;
   messageVide.hidden = !vide;
   boutonVider.disabled = vide;
@@ -159,5 +174,17 @@ choixTri.addEventListener("change", () => {
     tri = choixTri.value;
     afficherCatalogue();
   }
+});
+formPromo.addEventListener("submit", (evenement) => {
+  evenement.preventDefault();
+
+  if (codeValide(champCode.value)) {
+    codePromo = champCode.value;
+    messagePromo.textContent = `Code ${CODE_PROMO} appliqué : ${POURCENTAGE_REMISE} % de remise.`;
+  } else {
+    codePromo = "";
+    messagePromo.textContent = "Code inconnu.";
+  }
+  afficherPanier();
 });
 rafraichir(); 
